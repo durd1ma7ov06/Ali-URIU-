@@ -1,0 +1,7 @@
+{
+  "backend": "embedding",
+  "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "n_vectors": 278,
+  "dim": 384,
+  "built_at": "2026-06-05T14:29:34+00:00"
+}

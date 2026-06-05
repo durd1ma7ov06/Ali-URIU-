@@ -1,0 +1,139 @@
+# University knowledge crawler configuration (Stage 1)
+# This file is human-edited. The crawler reads it on every --crawl run.
+
+# Where to start crawling. The crawler discovers links from these pages.
+start_urls:
+  - https://uriu.uz/uz/
+
+# Only URLs whose host matches one of these are followed. Subdomain matches
+# are allowed (e.g. www.uriu.uz). External links are skipped silently.
+allowed_domains:
+  - uriu.uz
+
+# Substring patterns. If any pattern appears anywhere inside a URL, the URL
+# is skipped. Case-insensitive. Patterns are not regex; plain substring.
+exclude_patterns:
+  # auth / admin
+  - /admin
+  - /login
+  - /logout
+  - /signin
+  - /signup
+  - /register
+  - /password
+  - /wp-admin
+  - /wp-login
+
+  # social media (in case the site links out and we accidentally added the
+  # domain to allowed_domains; still good as a defensive layer)
+  - facebook.com
+  - instagram.com
+  - twitter.com
+  - x.com
+  - t.me
+  - telegram.me
+  - youtube.com
+  - youtu.be
+  - tiktok.com
+  - linkedin.com
+
+  # asset / media folders we never want HTML out of
+  - /uploads/
+  - /media/
+  - /static/
+  - /assets/
+  - /css/
+  - /js/
+
+  # query-string variations that explode the crawl space
+  - ?print=
+  - ?share=
+  - ?replytocom=
+  - /feed
+  - /rss
+
+# File extensions that are skipped without fetching. Lower-case, no dot.
+exclude_extensions:
+  # images
+  - jpg
+  - jpeg
+  - png
+  - gif
+  - svg
+  - bmp
+  - webp
+  - ico
+  - tiff
+  # video
+  - mp4
+  - webm
+  - mov
+  - avi
+  - mkv
+  - m4v
+  # audio
+  - mp3
+  - wav
+  - ogg
+  - flac
+  # archives
+  - zip
+  - rar
+  - 7z
+  - tar
+  - gz
+  - bz2
+  - xz
+  # documents (out of scope for HTML extraction)
+  - pdf
+  - doc
+  - docx
+  - xls
+  - xlsx
+  - ppt
+  - pptx
+  - odt
+  - ods
+  # other
+  - exe
+  - dmg
+  - apk
+  - iso
+
+# Hard cap on number of pages stored in one crawl session.
+max_pages: 300
+
+# Polite delay between requests, in seconds. Applied after every fetch.
+request_delay_seconds: 0.3
+
+# Per-request timeout, in seconds.
+timeout_seconds: 15
+
+# User-Agent string sent with each request.
+user_agent: "UriuKnowledgeBot/1.0 (+https://uriu.uz; contact: local-robot)"
+
+# Minimum length of cleaned visible text for a page to be stored. Pages
+# below this are logged as "thin_page" and skipped.
+min_text_chars: 80
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Stage 2 — Text cleaning, chunking and search index
+# ─────────────────────────────────────────────────────────────────────────────
+indexing:
+  # Target chunk size in characters (paragraphs/sentences are kept together
+  # when possible; this is an upper soft limit).
+  chunk_size_chars: 900
+  # Characters of overlap between consecutive chunks of the same document.
+  chunk_overlap_chars: 150
+  # Reject chunks shorter than this unless the source page is itself short.
+  min_chunk_chars: 120
+  # Default top_k returned by --search.
+  top_k_default: 5
+  # Preferred backend: "embedding" (sentence-transformers) or "tfidf".
+  # The indexer falls back to TF-IDF automatically if the embedding model
+  # cannot be loaded.
+  backend_preference: embedding
+  # Multilingual model. Small (~120 MB), supports Uzbek/Russian/English.
+  embedding_model: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+  # When the embedding backend is used, encode in batches of this size.
+  embedding_batch_size: 32
