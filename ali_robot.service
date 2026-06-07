@@ -1,0 +1,26 @@
+[Unit]
+Description=Ali Humanoid Robot Main Service
+After=network.target sound.target multi-user.target
+Wants=sound.target
+
+[Service]
+Type=simple
+# Raspberry Pi foydalanuvchi nomi
+User=humanoid
+# Loyiha joylashgan papka
+WorkingDirectory=/home/humanoid/Humanoid-ALI--main
+
+# Virtual muhit (virtual environment) ichidagi Python-ni ko'rsating.
+ExecStart=/home/humanoid/Humanoid-ALI--main/venv/bin/python main_rpi.py
+
+# Agar xatolik tufayli to'xtab qolsa, avtomatik qayta ishga tushadi
+Restart=always
+RestartSec=5
+
+# Audio (ALSA) va kamera uchun muhit o'zgaruvchilari
+Environment=PYTHONUNBUFFERED=1
+Environment=SDL_AUDIODRIVER=alsa
+Environment=DISPLAY=:0
+
+[Install]
+WantedBy=multi-user.target
