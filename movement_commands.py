@@ -34,6 +34,13 @@ import re
 import sys
 from typing import Any
 
+if sys.platform == "win32":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+
 # ---------------------------------------------------------------------------
 # Protocol constants
 # ---------------------------------------------------------------------------
@@ -404,6 +411,11 @@ def _normalise(text: str) -> str:
     Lowercase, unify apostrophes, collapse whitespace, expand Uzbek variants.
     Handles STT output variants: o'ng/oʻng/ong, qo'l/qoʻl/qol, etc.
     """
+    try:
+        import uzbek_transliterator
+        text = uzbek_transliterator.cyrillic_to_latin(text)
+    except Exception:
+        pass
     t = text.lower().strip()
     # Unify all apostrophe-like characters to standard '
     t = _APOSTROPHE_RE.sub("'", t)

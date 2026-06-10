@@ -177,7 +177,9 @@ def _print_input_device_table(scored_devices):
         )
 
 
-def get_optimal_microphone():
+def get_optimal_microphone(blacklisted_indices=None):
+    if blacklisted_indices is None:
+        blacklisted_indices = set()
     preferred_names = [normalize_device_name(item) for item in os.getenv(
         "MICROPHONE_NAME",
         "camera,webcam,uvc,fhd,1080p,a4ech,a4tech",
@@ -192,7 +194,7 @@ def get_optimal_microphone():
             print("[TIZIM] Mikrofon topilmadi. Tizim default qurilmasi ishlatiladi.")
             return None, None
 
-        if forced_index is not None:
+        if forced_index is not None and forced_index not in blacklisted_indices:
             forced = next((device for device in devices if device["index"] == forced_index), None)
             if forced is not None:
                 print(f"[TIZIM] .env bo'yicha mikrofon tanlandi: {forced['name']} (ID:{forced_index})")
@@ -200,15 +202,19 @@ def get_optimal_microphone():
             print(f"[WARN] MICROPHONE_DEVICE_INDEX={forced_index} topilmadi. Avtomatik tanlash davom etadi.")
 
         default_index = _get_default_input_index(pa)
-        scored_devices = [
-            (_score_input_device(device, default_index, preferred_names), device)
-            for device in devices
-        ]
+        scored_devices = []
+        for device in devices:
+            if device["index"] in blacklisted_indices:
+                score = -2000
+            else:
+                score = _score_input_device(device, default_index, preferred_names)
+            scored_devices.append((score, device))
+
         scored_devices.sort(key=lambda item: (-item[0], item[1]["index"]))
         _print_input_device_table(scored_devices)
 
         best_score, best_device = scored_devices[0]
-        if best_score < 0 and default_index is not None:
+        if best_score < 0 and default_index is not None and default_index not in blacklisted_indices:
             best_device = next(
                 (device for device in devices if device["index"] == default_index),
                 best_device,

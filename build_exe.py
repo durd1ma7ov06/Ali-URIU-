@@ -51,8 +51,18 @@ def check_required_files():
         "main.py",
         "main_rpi.py",
         "robot_hardware.py",
+        "pipeline_core.py",
+        "movement_commands.py",
+        "ai_client.py",
+        "face_recognition_db.py",
+        "build_face_db.py",
+        "knowledge_crawler.py",
+        "knowledge_index.py",
+        "knowledge_qa.py",
+        "knowledge_maintenance.py",
         "arm_servo_test.py",
         "face_servo_test.py",
+        "uzbek_transliterator.py",
         ".env.example",
     ]
     missing = []
@@ -119,9 +129,23 @@ def build():
         "--add-data", add_data("main.py"),
         "--add-data", add_data("main_rpi.py"),
         "--add-data", add_data("robot_hardware.py"),
+        "--add-data", add_data("pipeline_core.py"),
+        "--add-data", add_data("movement_commands.py"),
+        "--add-data", add_data("ai_client.py"),
+        "--add-data", add_data("face_recognition_db.py"),
+        "--add-data", add_data("build_face_db.py"),
+        "--add-data", add_data("knowledge_crawler.py"),
+        "--add-data", add_data("knowledge_index.py"),
+        "--add-data", add_data("knowledge_qa.py"),
+        "--add-data", add_data("knowledge_maintenance.py"),
         "--add-data", add_data("arm_servo_test.py"),
         "--add-data", add_data("face_servo_test.py"),
+        "--add-data", add_data("uzbek_transliterator.py"),
         "--add-data", add_data(".env.example"),
+
+        # Embed qilinadigan jildlar (RAG va Face ma'lumotlar bazalari)
+        "--add-data", f"{BASE_DIR / 'university_knowledge'}{sep}university_knowledge",
+        "--add-data", f"{BASE_DIR / 'face_data'}{sep}face_data",
 
         # Yashirin importlar
         "--hidden-import", "zoneinfo",

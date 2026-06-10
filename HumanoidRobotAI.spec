@@ -2,10 +2,10 @@
 
 
 a = Analysis(
-    ['E:\\Codex\\humanoid robot\\launcher.py'],
+    ['C:\\Users\\Windows_11\\Desktop\\Humanoid-ALI--main\\launcher.py'],
     pathex=[],
     binaries=[],
-    datas=[('E:\\Codex\\humanoid robot\\main.py', '.'), ('E:\\Codex\\humanoid robot\\main_rpi.py', '.'), ('E:\\Codex\\humanoid robot\\robot_hardware.py', '.'), ('E:\\Codex\\humanoid robot\\arm_servo_test.py', '.'), ('E:\\Codex\\humanoid robot\\face_servo_test.py', '.'), ('E:\\Codex\\humanoid robot\\.env.example', '.')],
+    datas=[('C:\\Users\\Windows_11\\Desktop\\Humanoid-ALI--main\\main.py', '.'), ('C:\\Users\\Windows_11\\Desktop\\Humanoid-ALI--main\\main_rpi.py', '.'), ('C:\\Users\\Windows_11\\Desktop\\Humanoid-ALI--main\\robot_hardware.py', '.'), ('C:\\Users\\Windows_11\\Desktop\\Humanoid-ALI--main\\pipeline_core.py', '.'), ('C:\\Users\\Windows_11\\Desktop\\Humanoid-ALI--main\\movement_commands.py', '.'), ('C:\\Users\\Windows_11\\Desktop\\Humanoid-ALI--main\\ai_client.py', '.'), ('C:\\Users\\Windows_11\\Desktop\\Humanoid-ALI--main\\face_recognition_db.py', '.'), ('C:\\Users\\Windows_11\\Desktop\\Humanoid-ALI--main\\build_face_db.py', '.'), ('C:\\Users\\Windows_11\\Desktop\\Humanoid-ALI--main\\knowledge_crawler.py', '.'), ('C:\\Users\\Windows_11\\Desktop\\Humanoid-ALI--main\\knowledge_index.py', '.'), ('C:\\Users\\Windows_11\\Desktop\\Humanoid-ALI--main\\knowledge_qa.py', '.'), ('C:\\Users\\Windows_11\\Desktop\\Humanoid-ALI--main\\knowledge_maintenance.py', '.'), ('C:\\Users\\Windows_11\\Desktop\\Humanoid-ALI--main\\arm_servo_test.py', '.'), ('C:\\Users\\Windows_11\\Desktop\\Humanoid-ALI--main\\face_servo_test.py', '.'), ('C:\\Users\\Windows_11\\Desktop\\Humanoid-ALI--main\\uzbek_transliterator.py', '.'), ('C:\\Users\\Windows_11\\Desktop\\Humanoid-ALI--main\\.env.example', '.'), ('C:\\Users\\Windows_11\\Desktop\\Humanoid-ALI--main\\university_knowledge', 'university_knowledge'), ('C:\\Users\\Windows_11\\Desktop\\Humanoid-ALI--main\\face_data', 'face_data')],
     hiddenimports=['zoneinfo', 'winreg', 'ctypes', 'urllib.request', 'urllib.parse', 'urllib.error', 'email.mime.text', 'email.mime.multipart'],
     hookspath=[],
     hooksconfig={},

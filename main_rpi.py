@@ -1,18 +1,15 @@
 import sys
 import os
-import io
 import json
 import time
 import asyncio
 import re
-import queue
 import threading
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 if sys.platform.startswith("linux"):
     os.environ.setdefault("SDL_AUDIODRIVER", "alsa")
-os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
 from pipeline_core import (
     LatencyConfig,
@@ -40,9 +37,7 @@ from movement_commands import (
     NEUTRAL_HEAD,
 )
 
-import pygame
 import speech_recognition as sr
-import edge_tts
 import robot_hardware as hardware
 import ai_client
 
@@ -341,8 +336,6 @@ FALLBACK_STT_ERROR = "Bir oz tushunmadim, qaytadan aytib bera olasizmi?"
 
 conversation_history = []
 MAX_HISTORY = 12
-_mixer_initialized = False
-
 
 def add_to_history(role, content):
     conversation_history.append({"role": role, "content": content})
@@ -350,80 +343,36 @@ def add_to_history(role, content):
         conversation_history[:] = conversation_history[-(MAX_HISTORY * 2):]
 
 
-def sanitize_text_for_tts(text):
-    text = re.sub(r"```[\s\S]*?```", " ", text)
-    text = re.sub(r"`[^`]*`", " ", text)
-    text = re.sub(r"[*_#>\[\]\(\)]", " ", text)
-    text = re.sub(r"https?://\S+", " ", text)
-    text = re.sub(r"[{}\[\]<>]", " ", text)
-    text = re.sub(r"[^\w\s.,!?;:'\-]", " ", text, flags=re.UNICODE)
-    text = re.sub(r"\s+", " ", text).strip()
-    return text
-
-
-def split_long_speech_into_chunks(text, limit=280):
-    if len(text) <= limit:
-        return [text]
-
-    chunks = []
-    current = ""
-    for sentence in re.split(r"(?<=[.!?])\s+", text):
-        sentence = sentence.strip()
-        if not sentence:
-            continue
-        candidate = f"{current} {sentence}".strip()
-        if len(candidate) <= limit:
-            current = candidate
-        else:
-            if current:
-                chunks.append(current)
-            current = sentence
-
-    if current:
-        chunks.append(current)
-
-    return chunks or [text[:limit]]
-
-
-def prepare_uzbek_spoken_text(text):
-    text = (
-        text.replace("\u00e2\u20ac\u201d", "-")
-        .replace("\u00e2\u20ac\u201c", "-")
-        .replace("\u2019", "'")
-        .replace("`", "'")
-    )
-    text = text.replace("\u00e2\u20ac\u201d", "-").replace("\u00e2\u20ac\u201c", "-").replace("\u2019", "'")
-    text = sanitize_text_for_tts(text)
-    text = re.sub(r"\s*-\s*", ", ", text)
-    text = re.sub(r"([!?.,])\1+", r"\1", text)
-    text = re.sub(r"\s+", " ", text).strip()
-    return text
-
 
 def listen(recognizer, mic, cfg: LatencyConfig):
-    with mic as source:
-        print("\n[INPUT] Gapiring...")
+    try:
+        with mic as source:
+            if source.stream is None:
+                raise RuntimeError("Mikrofon oqimini ochib bo'lmadi (stream is None)")
+            print("\n[INPUT] Gapiring...")
 
-        try:
-            with LatencyTimer("listen_complete", cfg):
-                audio = recognizer.listen(
-                    source,
-                    timeout=cfg.vad_listen_timeout,
-                    phrase_time_limit=cfg.vad_phrase_time_limit,
-                )
-            print("[STT] Matn aniqlanmoqda...")
-            with LatencyTimer("stt_complete", cfg):
-                text = recognizer.recognize_google(audio, language=STT_LANGUAGE)
-            print(f"[SIZ] {text}")
-            return text
-        except sr.WaitTimeoutError:
-            return None
-        except sr.UnknownValueError:
-            print(f"[AI] {FALLBACK_STT_ERROR}")
-            return None
-        except Exception as exc:
-            print(f"[XATO] Mikrofon xatosi: {exc}")
-            return None
+            try:
+                with LatencyTimer("listen_complete", cfg):
+                    audio = recognizer.listen(
+                        source,
+                        timeout=cfg.vad_listen_timeout,
+                        phrase_time_limit=cfg.vad_phrase_time_limit,
+                    )
+                print("[STT] Matn aniqlanmoqda...")
+                with LatencyTimer("stt_complete", cfg):
+                    text = recognizer.recognize_google(audio, language=STT_LANGUAGE)
+                print(f"[SIZ] {text}")
+                return text
+            except sr.WaitTimeoutError:
+                return None
+            except sr.UnknownValueError:
+                print(f"[AI] {FALLBACK_STT_ERROR}")
+                return None
+            except Exception as exc:
+                print(f"[XATO] Mikrofon xatosi: {exc}")
+                return None
+    except Exception as exc:
+        raise RuntimeError(f"Mikrofonni ochishda xatolik yuz berdi: {exc}")
 
 
 def think(text, cfg: LatencyConfig, vcfg: VoiceConfig | None = None):
@@ -743,58 +692,6 @@ def handle_university_question(text: str) -> str:
     return answer
 
 
-def _ensure_mixer():
-    global _mixer_initialized
-    if not _mixer_initialized:
-        pygame.mixer.init(frequency=44100, size=-16, channels=2, buffer=4096)
-        _mixer_initialized = True
-
-
-async def _generate_edge_audio_bytes(uzbek_text):
-    communicate = edge_tts.Communicate(
-        text=uzbek_text,
-        voice=EDGE_TTS_VOICE,
-        rate=EDGE_TTS_RATE,
-        pitch=EDGE_TTS_PITCH,
-        volume=EDGE_TTS_VOLUME,
-    )
-    audio_chunks = bytearray()
-    async for chunk in communicate.stream():
-        if chunk["type"] == "audio":
-            audio_chunks.extend(chunk["data"])
-    if audio_chunks:
-        return bytes(audio_chunks)
-    raise RuntimeError("Edge TTS dan audio olinmadi.")
-
-
-def _play_mp3_bytes(audio_bytes):
-    _ensure_mixer()
-    audio_stream = io.BytesIO(audio_bytes)
-    pygame.mixer.music.load(audio_stream, "mp3")
-    pygame.mixer.music.play()
-    while pygame.mixer.music.get_busy():
-        pygame.time.Clock().tick(20)
-    pygame.mixer.music.stop()
-
-
-async def speak(text):
-    print("[TTS] Ovoz chiqarilmoqda...")
-    clean_text = prepare_uzbek_spoken_text(text)
-    if not clean_text:
-        return
-
-    chunks = split_long_speech_into_chunks(clean_text)
-
-    try:
-        for part in chunks:
-            audio_bytes = await _generate_edge_audio_bytes(part)
-            if audio_bytes:
-                _play_mp3_bytes(audio_bytes)
-    except Exception as exc:
-        print(f"[XATO] {FALLBACK_TTS_ERROR}: {exc}")
-        print(f"[AI] {FALLBACK_TEXT_ONLY}")
-
-
 def speak_with_greeting_motion(text, cfg: LatencyConfig, vcfg: VoiceConfig | None = None):
     gesture = hardware.start_greeting_motion()
     try:
@@ -853,10 +750,29 @@ def main():
 
     _interrupt_mic_idx = vcfg.mic_device_index if vcfg.mic_device_index is not None else mic_idx
 
+    failed_mic_indices = set()
+
     while True:
         try:
             handle_face_greeting_events(cfg, vcfg)
-            user_text = listen(recognizer, mic, cfg)
+            try:
+                user_text = listen(recognizer, mic, cfg)
+            except RuntimeError as mic_exc:
+                print(f"\n[WARN] Mikrofon ulanishida muammo: {mic_exc}")
+                if mic and hasattr(mic, "device_index") and mic.device_index is not None:
+                    print(f"[SYSTEM] ID: {mic.device_index} bo'lgan mikrofon vaqtinchalik qora ro'yxatga olindi.")
+                    failed_mic_indices.add(mic.device_index)
+                print("[SYSTEM] Mikrofon qurilmalarini qayta tekshirmoqdamiz...")
+                new_idx, new_rate = hardware.get_optimal_microphone(blacklisted_indices=failed_mic_indices)
+                try:
+                    mic = hardware.create_microphone(new_idx, new_rate)
+                    _interrupt_mic_idx = vcfg.mic_device_index if vcfg.mic_device_index is not None else new_idx
+                    print("[OK] Mikrofon qayta sozlandi.")
+                except Exception as e:
+                    print(f"[XATO] Mikrofonni qayta sozlab bo'lmadi: {e}")
+                time.sleep(2)
+                continue
+
             if not user_text:
                 handle_face_greeting_events(cfg, vcfg)
                 continue

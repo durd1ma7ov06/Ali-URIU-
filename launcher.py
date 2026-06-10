@@ -41,10 +41,16 @@ REQUIREMENTS = [
     "onnxruntime",
     "opencv-contrib-python",
     "openai",
+    "Pillow",
     "PyAudio",
     "pygame-ce",
     "pyserial",
     "SpeechRecognition",
+    "requests",
+    "beautifulsoup4",
+    "PyYAML",
+    "scikit-learn",
+    "sentence-transformers",
 ]
 
 ENV_EXAMPLE = """\
@@ -228,6 +234,7 @@ EMBEDDED_PY_FILES = [
     "knowledge_maintenance.py",
     "arm_servo_test.py",
     "face_servo_test.py",
+    "uzbek_transliterator.py",
 ]
 
 
@@ -579,6 +586,25 @@ def extract_app_files(app_dir: Path):
     env_example.write_text(ENV_EXAMPLE, encoding="utf-8")
     print_ok("  .env.example")
 
+    # Papkalarni nusxalash (RAG va Face database)
+    bundle = get_bundle_dir()
+    for folder in ["university_knowledge", "face_data"]:
+        src = bundle / folder
+        if src.exists():
+            dest = app_dir / folder
+            if not dest.exists():
+                shutil.copytree(src, dest)
+                print_ok(f"  {folder} (nusxalandi)")
+            else:
+                for item in src.rglob("*"):
+                    if item.is_file():
+                        rel_path = item.relative_to(src)
+                        dest_item = dest / rel_path
+                        dest_item.parent.mkdir(parents=True, exist_ok=True)
+                        if not dest_item.exists():
+                            shutil.copy2(item, dest_item)
+                print_ok(f"  {folder} (yangilandi)")
+
     print_ok("Fayllar chiqarildi.")
 
 
@@ -595,6 +621,28 @@ def update_app_files(app_dir: Path):
                 print_ok(f"Yangilandi: {filename}")
         except Exception:
             pass
+
+    # Papkalarni ham yangilash
+    bundle = get_bundle_dir()
+    for folder in ["university_knowledge", "face_data"]:
+        src = bundle / folder
+        if src.exists():
+            dest = app_dir / folder
+            if not dest.exists():
+                shutil.copytree(src, dest)
+                updated = True
+                print_ok(f"  {folder} (nusxalandi)")
+            else:
+                for item in src.rglob("*"):
+                    if item.is_file():
+                        rel_path = item.relative_to(src)
+                        dest_item = dest / rel_path
+                        dest_item.parent.mkdir(parents=True, exist_ok=True)
+                        if not dest_item.exists():
+                            shutil.copy2(item, dest_item)
+                            updated = True
+                            print_ok(f"Yangilandi: {folder}/{rel_path}")
+
     if not updated:
         print_ok("Fayllar yangi, yangilash shart emas.")
 

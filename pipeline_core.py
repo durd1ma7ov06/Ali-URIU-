@@ -282,12 +282,17 @@ def calibrate_once(
         print("[VAD] Ambient calibration skipped (VAD_AMBIENT_CALIBRATION_DURATION=0).")
         return
     print(f"[VAD] Calibrating ambient noise for {cfg.vad_ambient_calibration_duration}s...")
-    with mic as source:
-        recognizer.adjust_for_ambient_noise(
-            source,
-            duration=cfg.vad_ambient_calibration_duration,
-        )
-    print(f"[VAD] Calibration done. energy_threshold={recognizer.energy_threshold:.0f}")
+    try:
+        with mic as source:
+            recognizer.adjust_for_ambient_noise(
+                source,
+                duration=cfg.vad_ambient_calibration_duration,
+            )
+        print(f"[VAD] Calibration done. energy_threshold={recognizer.energy_threshold:.0f}")
+    except Exception as exc:
+        print(f"[WARN] VAD ambient calibration failed: {exc}")
+        print("[WARN] Using default energy_threshold=300")
+        recognizer.energy_threshold = 300
 
 
 # ---------------------------------------------------------------------------

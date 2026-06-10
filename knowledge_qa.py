@@ -36,6 +36,18 @@ import threading
 from pathlib import Path
 from typing import Any
 
+if sys.platform == "win32":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+
+try:
+    import uzbek_transliterator
+except ImportError:
+    uzbek_transliterator = None
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Self-contained .env loader (we do not import main.py from this stage)
 # ─────────────────────────────────────────────────────────────────────────────
@@ -368,6 +380,9 @@ def _normalize_query(question: str) -> str:
     Normalize query to handle different phrasings and synonyms.
     This helps match varied user questions to the same concepts.
     """
+    if uzbek_transliterator is not None:
+        question = uzbek_transliterator.cyrillic_to_latin(question)
+
     q = question.lower().strip()
     
     # Normalize apostrophes and special characters
@@ -471,29 +486,29 @@ def answer_university_question(question: str,
     elif "nechta o'qituvchi" in q_lower or "o'qituvchilar soni" in q_lower or "nechta professor" in q_lower:
         expanded_question = "urganch innovatsion universitetida nechta o'qituvchi ishlaydi professor o'qituvchilar"
     elif "xodimlar soni" in q_lower or "nechta xodim" in q_lower:
-        expanded_question = "urganch innovatsion universiteti xodimlar soni 122 nafar"
+        expanded_question = "urganch innovatsion universiteti xodimlar soni shtat birligi ishchilar"
     elif "kafedra mudiri" in q_lower or "kafedra boshlig" in q_lower:
         expanded_question = "urganch innovatsion universiteti kafedra mudirlari boshliqlari"
     elif "kafedralar" in q_lower:
         expanded_question = "urganch innovatsion universitetida qanday kafedralar bor kafedralar ro'yxati mudirlar"
     elif "ta'lim sifati" in q_lower or "talim sifati" in q_lower or "tsnd" in q_lower:
-        expanded_question = "ta'lim sifatini nazorat qilish departamenti boshlig'i Saidov xodimlar"
+        expanded_question = "ta'lim sifatini nazorat qilish departamenti rahbari boshlig'i xodimlar tuzilma"
     elif "akademik faoliyat" in q_lower or "registrator" in q_lower:
-        expanded_question = "akademik faoliyat registrator departamenti boshlig'i Nafasov xodimlar xizmatlar"
+        expanded_question = "akademik faoliyat va registrator departamenti boshlig'i xodimlar xizmatlar tuzilma"
     elif "markazlar" in q_lower or ("bo'limlar" in q_lower and "xodim" in q_lower):
         expanded_question = "urganch innovatsion universiteti markazlar bo'limlar xodimlar sport axborot"
     elif "rektorat" in q_lower or "rektor" in q_lower or "prorektor" in q_lower:
-        expanded_question = "urganch innovatsion universiteti rektorat tarkibi rektor Ismoilov Shukurulloh prorektorlar Matnazarov Matyakubov Yusupov"
+        expanded_question = "urganch innovatsion universiteti rektorat tarkibi rektor prorektorlar rahbarlar rahbariyat"
     elif "sport" in q_lower:
-        expanded_question = "urganch innovatsion universiteti sport klubi rahbari Xudoyberganova Sharqiya dzyudo sport turlari musobaqalar"
+        expanded_question = "urganch innovatsion universiteti sport klubi rahbari yoshlar dzyudo sport turlari musobaqalar"
     elif "raqamli ta'lim" in q_lower or "raqamli talim" in q_lower:
-        expanded_question = "raqamli ta'lim texnologiyalar bo'limi Sobirov"
+        expanded_question = "raqamli ta'lim texnologiyalar bo'limi boshlig'i xodimlar IT texnologiya tuzilma"
     elif "ma'naviyat" in q_lower or "manaviyat" in q_lower:
-        expanded_question = "ma'naviyat va ma'rifat bo'limi Davletov"
+        expanded_question = "ma'naviyat va ma'rifat bo'limi boshlig'i xodimlar yoshlar bilan ishlash tuzilma"
     elif "devonxona" in q_lower or "arxiv" in q_lower:
-        expanded_question = "devonxona va arxiv Narmetova"
+        expanded_question = "devonxona va arxiv mudiri xodimlar tuzilma hujjatlar"
     elif "axborot resurs" in q_lower or "kutubxona" in q_lower:
-        expanded_question = "axborot resurs markazi kutubxona Salimova"
+        expanded_question = "axborot resurs markazi kutubxona mudiri xodimlar kitoblar"
     elif "barcha xodimlar" in q_lower or ("xodimlar" in q_lower and "hammasi" in q_lower):
         expanded_question = "urganch innovatsion universiteti barcha xodimlar rektorat kafedralar markazlar"
     elif "qabul" in q_lower and len(q_lower) < 25:
